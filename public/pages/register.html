@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — InternTrack</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card" style="max-width:500px;">
+    <div class="auth-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>Create Account</h1>
+      <p>Join InternTrack today</p>
+    </div>
+    <div id="alertBox"></div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="name" class="form-control" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Roll Number</label>
+        <input type="text" id="rollNo" class="form-control" placeholder="CS21001">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input type="email" id="email" class="form-control" placeholder="john@college.edu">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Role</label>
+      <select id="role" class="form-control select-input" style="width:100%">
+        <option value="student">👨‍🎓 Student</option>
+        <option value="admin">👨‍💼 Admin</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="password" class="form-control" placeholder="Min 6 characters">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" id="confirmPassword" class="form-control" placeholder="Repeat password">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="register()">Create Account</button>
+    <div class="text-center mt-16" style="font-size:14px;color:var(--text-muted);">
+      Already have an account? <a href="/" style="color:var(--primary);font-weight:600;text-decoration:none;">Sign In</a>
+    </div>
+  </div>
+</div>
+<script>
+async function register() {
+  const name = document.getElementById('name').value.trim();
+  const rollNo = document.getElementById('rollNo').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const role = document.getElementById('role').value;
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  if (!name||!rollNo||!email||!password||!confirmPassword) { showAlert('All fields required','error'); return; }
+  if (password !== confirmPassword) { showAlert('Passwords do not match','error'); return; }
+  try {
+    const res = await fetch('/api/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name,rollNo,email,password,confirmPassword,role}) });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      window.location.href = data.user.role === 'admin' ? '/admin' : '/dashboard';
+    } else showAlert(data.message, 'error');
+  } catch(e) { showAlert('Server error','error'); }
+}
+function showAlert(msg, type) {
+  document.getElementById('alertBox').innerHTML = `<div class="alert alert-${type}">⚠️ ${msg}</div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard — InternTrack</title>
+<link rel="stylesheet" href="/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🎓</div>
+      <div class="brand-text">
+        <div class="brand">InternTrack</div>
+        <div class="brand-sub">Student Portal</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" onclick="showSection('overview')">
+        <span class="nav-icon">📊</span> Overview
+      </div>
+      <div class="nav-item" onclick="showSection('tasks')">
+        <span class="nav-icon">✅</span> Task Manager
+      </div>
+      <div class="nav-item" onclick="showSection('uploads')">
+        <span class="nav-icon">📁</span> Uploads
+      </div>
+      <div class="nav-item" onclick="showSection('notifications')">
+        <span class="nav-icon">🔔</span> Notifications
+        <span class="nav-badge" id="notifBadge" style="display:none">0</span>
+      </div>
+      <div class="nav-item" onclick="showSection('analytics')">
+        <span class="nav-icon">📈</span> Analytics
+      </div>
+      <div class="nav-section-label" style="margin-top:16px">Account</div>
+      <div class="nav-item" onclick="showSection('profile')">
+        <span class="nav-icon">👤</span> Profile & Settings
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-mini">
+        <div class="user-mini-avatar" id="sidebarAvatar">S</div>
+        <div class="user-mini-info">
+          <div class="name" id="sidebarName">Student</div>
+          <div class="role" id="sidebarRoll">Loading...</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm w-100 mt-16" onclick="logout()" style="margin-top:8px">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Overview</div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">🌙</div>
+        <div class="icon-btn" onclick="showSection('notifications')" title="Notifications">
+          🔔 <span class="notif-dot" id="notifDot" style="display:none"></span>
+        </div>
+        <div class="icon-btn" onclick="showSection('profile')" title="Profile">⚙️</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- OVERVIEW SECTION -->
+      <section class="section active" id="sec-overview">
+        <div class="stats-grid">
+          <div class="stat-card purple">
+            <div class="stat-icon">📝</div>
+            <div class="stat-value" id="ov-total">0</div>
+            <div class="stat-label">Total Tasks</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="ov-completed">0</div>
+            <div class="stat-label">Completed</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value" id="ov-pending">0</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-card pink">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value" id="ov-pct">0%</div>
+            <div class="stat-label">Completion Rate</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Recent Tasks</div>
+              <button class="btn btn-primary btn-sm" onclick="showSection('tasks')">View All</button>
+            </div>
+            <div id="recentTasksList" style="min-height:120px"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Recent Notifications</div>
+              <button class="btn btn-outline btn-sm" onclick="showSection('notifications')">View All</button>
+            </div>
+            <div id="recentNotifs" style="padding:16px;min-height:120px"></div>
+          </div>
+        </div>
+        <div class="card mt-24">
+          <div class="card-header"><div class="card-title">Weekly Progress</div></div>
+          <div class="card-body">
+            <div class="chart-container"><canvas id="weeklyChartOverview"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS SECTION -->
+      <section class="section" id="sec-tasks">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Task Manager</div>
+            <div class="flex gap-8">
+              <input type="date" id="filterStart" class="form-control" style="padding:8px 12px;font-size:13px;width:auto" onchange="loadTasks()">
+              <input type="date" id="filterEnd" class="form-control" style="padding:8px 12px;font-size:13px;width:auto" onchange="loadTasks()">
+              <button class="btn btn-outline btn-sm" onclick="clearDateFilter()">Clear</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddTask()">+ Add Task</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th style="width:50px">Done</th>
+                  <th>Date</th>
+                  <th>Task Description</th>
+                  <th>Priority</th>
+                  <th style="width:120px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="taskTableBody">
+                <tr><td colspan="5" class="text-center" style="padding:40px;color:var(--text-muted)">Loading tasks...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- UPLOADS SECTION -->
+      <section class="section" id="sec-uploads">
+        <div class="grid-2">
+          <!-- Certificates -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">🏆 Certificates</div></div>
+            <div class="card-body">
+              <div class="upload-zone" id="certZone" onclick="document.getElementById('certFile').click()" ondragover="dragOver(event,'certZone')" ondragleave="dragLeave('certZone')" ondrop="dropFile(event,'certificate')">
+                <div class="upload-icon">📜</div>
+                <p>Drag & drop or <span>browse</span> to upload</p>
+                <p style="font-size:12px;margin-top:8px">PDF, JPG, PNG up to 10MB</p>
+              </div>
+              <input type="file" id="certFile" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadFile('certificate',this)">
+              <div class="mt-16 file-list" id="certList"></div>
+            </div>
+          </div>
+          <!-- Reports -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">📄 Reports</div></div>
+            <div class="card-body">
+              <div class="upload-zone" id="repZone" onclick="document.getElementById('repFile').click()" ondragover="dragOver(event,'repZone')" ondragleave="dragLeave('repZone')" ondrop="dropFile(event,'report')">
+                <div class="upload-icon">📋</div>
+                <p>Drag & drop or <span>browse</span> to upload</p>
+                <p style="font-size:12px;margin-top:8px">PDF, JPG, PNG up to 10MB</p>
+              </div>
+              <input type="file" id="repFile" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadFile('report',this)">
+              <div class="mt-16 file-list" id="repList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS SECTION -->
+      <section class="section" id="sec-notifications">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔔 Notifications & Feedback</div>
+            <button class="btn btn-outline btn-sm" onclick="markAllRead()">Mark all read</button>
+          </div>
+          <div class="card-body" id="notifList"></div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS SECTION -->
+      <section class="section" id="sec-analytics">
+        <div class="stats-grid">
+          <div class="stat-card purple"><div class="stat-icon">📝</div><div class="stat-value" id="an-total">0</div><div class="stat-label">Total Tasks</div></div>
+          <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value" id="an-done">0</div><div class="stat-label">Completed</div></div>
+          <div class="stat-card orange"><div class="stat-icon">📁</div><div class="stat-value" id="an-uploads">0</div><div class="stat-label">Files Uploaded</div></div>
+          <div class="stat-card pink"><div class="stat-icon">⭐</div><div class="stat-value" id="an-pct">0%</div><div class="stat-label">Success Rate</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Weekly Task Activity</div></div>
+            <div class="card-body"><div class="chart-container"><canvas id="weeklyChart"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Task Completion</div></div>
+            <div class="card-body"><div class="chart-container"><canvas id="doughnutChart"></canvas></div></div>
+          </div>
+        </div>
+        <div class="card mt-24">
+          <div class="card-header"><div class="card-title">Upload Status</div></div>
+          <div class="card-body"><div class="chart-container"><canvas id="uploadChart"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- PROFILE SECTION -->
+      <section class="section" id="sec-profile">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">👤 Profile Info</div></div>
+            <div class="card-body">
+              <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="p-name" class="form-control"></div>
+              <div class="form-group"><label class="form-label">Email</label><input type="email" id="p-email" class="form-control" readonly style="opacity:0.6"></div>
+              <div class="form-group"><label class="form-label">Roll Number</label><input type="text" id="p-roll" class="form-control" readonly style="opacity:0.6"></div>
+              <div class="form-group"><label class="form-label">Phone</label><input type="text" id="p-phone" class="form-control" placeholder="+91 9876543210"></div>
+              <button class="btn btn-primary" onclick="updateProfile()">Save Profile</button>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">🏢 Internship Details</div></div>
+              <div class="card-body">
+                <div class="form-group"><label class="form-label">Company</label><input type="text" id="p-company" class="form-control" placeholder="Google, Microsoft..."></div>
+                <div class="form-group"><label class="form-label">Domain</label><input type="text" id="p-domain" class="form-control" placeholder="Web Dev, Data Science..."></div>
+                <div class="form-group"><label class="form-label">Duration</label><input type="text" id="p-duration" class="form-control" placeholder="3 months"></div>
+                <div class="grid-2">
+                  <div class="form-group"><label class="form-label">Start Date</label><input type="date" id="p-start" class="form-control"></div>
+                  <div class="form-group"><label class="form-label">End Date</label><input type="date" id="p-end" class="form-control"></div>
+                </div>
+                <button class="btn btn-primary" onclick="updateProfile()">Save Details</button>
+              </div>
+            </div>
+            <div class="card mt-24">
+              <div class="card-header"><div class="card-title">🎨 Preferences</div></div>
+              <div class="card-body">
+                <div class="flex-center gap-12">
+                  <span style="font-size:14px">Dark Mode</span>
+                  <label style="position:relative;display:inline-block;width:48px;height:26px;margin-left:auto">
+                    <input type="checkbox" id="themeToggle" onchange="toggleThemeFromSettings()" style="opacity:0;width:0;height:0">
+                    <span style="position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:34px;transition:.3s" id="themeSlider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="card mt-24">
+              <div class="card-header"><div class="card-title">🔒 Change Password</div></div>
+              <div class="card-body">
+                <div class="form-group"><label class="form-label">Current Password</label><input type="password" id="cur-pass" class="form-control"></div>
+                <div class="form-group"><label class="form-label">New Password</label><input type="password" id="new-pass" class="form-control"></div>
+                <button class="btn btn-primary" onclick="changePassword()">Change Password</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Add Task Modal -->
+<div class="modal-overlay" id="addTaskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="taskModalTitle">Add New Task</div>
+      <button class="modal-close" onclick="closeModal('addTaskModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input type="date" id="task-date" class="form-control">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Task Description</label>
+      <textarea id="task-desc" class="form-control" rows="3" placeholder="Describe what you worked on..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Priority</label>
+      <select id="task-priority" class="form-control select-input" style="width:100%">
+        <option value="low">🟢 Low</option>
+        <option value="medium" selected>🟡 Medium</option>
+        <option value="high">🔴 High</option>
+      </select>
+    </div>
+    <input type="hidden" id="task-edit-id">
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+      <button class="btn btn-outline" onclick="closeModal('addTaskModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('token');
+let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+// Auth guard
+if (!token || !currentUser.id) window.location.href = '/';
+if (currentUser.role === 'admin') window.location.href = '/admin';
+
+// Apply saved theme
+const savedTheme = currentUser.theme || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+function headers() { return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }; }
+
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers: headers() };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+// Section navigation
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(n => { if(n.textContent.trim().toLowerCase().includes(id.split('-')[0])) n.classList.add('active'); });
+  const titles = { overview:'Overview', tasks:'Task Manager', uploads:'Uploads', notifications:'Notifications', analytics:'Analytics', profile:'Profile & Settings' };
+  document.getElementById('topbarTitle').textContent = titles[id] || id;
+  if(id==='tasks') loadTasks();
+  if(id==='uploads') loadUploads();
+  if(id==='notifications') loadNotifications();
+  if(id==='analytics') loadAnalytics();
+  if(id==='overview') loadOverview();
+  if(id==='profile') loadProfile();
+}
+
+// Overview
+async function loadOverview() {
+  const [tasksData, notifsData, weeklyData] = await Promise.all([
+    api('/tasks'), api('/remarks?limit=3'), api('/tasks/analytics/weekly')
+  ]);
+  if (tasksData.success) {
+    document.getElementById('ov-total').textContent = tasksData.stats.total;
+    document.getElementById('ov-completed').textContent = tasksData.stats.completed;
+    document.getElementById('ov-pending').textContent = tasksData.stats.pending;
+    document.getElementById('ov-pct').textContent = tasksData.stats.percentage + '%';
+    const list = document.getElementById('recentTasksList');
+    const recent = tasksData.tasks.slice(0,5);
+    list.innerHTML = recent.length ? `<table class="task-table">${recent.map(t=>`<tr><td style="width:40px"><input type="checkbox" class="task-checkbox" ${t.completed?'checked':''} onchange="toggleTask('${t._id}',this.checked)"></td><td class="${t.completed?'task-text done':''}" style="font-size:13px">${t.taskDescription.substring(0,40)}${t.taskDescription.length>40?'...':''}</td><td><span class="priority-badge priority-${t.priority}">${t.priority}</span></td></tr>`).join('')}</table>` : '<div class="empty-state"><p>No tasks yet. <a href="#" onclick="showSection(\'tasks\')" style="color:var(--primary)">Add one!</a></p></div>';
+  }
+  if (notifsData.success) {
+    const notifs = document.getElementById('recentNotifs');
+    const recent = notifsData.remarks.slice(0,3);
+    notifs.innerHTML = recent.length ? recent.map(r=>`<div class="notification-item ${r.isRead?'':'unread'}" style="margin-bottom:8px"><div class="notif-header"><span class="notif-from">${r.givenByName}</span><span class="notif-date">${new Date(r.date).toLocaleDateString()}</span></div><div class="notif-msg" style="font-size:13px">${r.message.substring(0,80)}...</div></div>`).join('') : '<p style="color:var(--text-muted);font-size:14px">No notifications yet.</p>';
+  }
+  if (weeklyData.success) renderWeeklyChart('weeklyChartOverview', weeklyData.data);
+}
+
+// Tasks
+let tasks = [];
+async function loadTasks() {
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  let url = '/tasks';
+  const params = [];
+  if (start) params.push('startDate=' + start);
+  if (end) params.push('endDate=' + end);
+  if (params.length) url += '?' + params.join('&');
+  const data = await api(url);
+  if (!data.success) return;
+  tasks = data.tasks;
+  renderTasks();
+}
+
+function renderTasks() {
+  const tbody = document.getElementById('taskTableBody');
+  if (!tasks.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="empty-icon">📭</div><p>No tasks found. Add your first task!</p></td></tr>'; return; }
+  tbody.innerHTML = tasks.map(t => `
+    <tr>
+      <td><input type="checkbox" class="task-checkbox" ${t.completed?'checked':''} onchange="toggleTask('${t._id}',this.checked)"></td>
+      <td style="font-size:13px;white-space:nowrap">${new Date(t.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</td>
+      <td><span class="${t.completed?'task-text done':''}">${t.taskDescription}</span></td>
+      <td><span class="priority-badge priority-${t.priority}">${t.priority}</span></td>
+      <td>
+        <div class="flex gap-8">
+          <button class="btn btn-outline btn-sm" onclick="editTask('${t._id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTask('${t._id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function clearDateFilter() {
+  document.getElementById('filterStart').value = '';
+  document.getElementById('filterEnd').value = '';
+  loadTasks();
+}
+
+function openAddTask() {
+  document.getElementById('task-edit-id').value = '';
+  document.getElementById('task-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('task-desc').value = '';
+  document.getElementById('task-priority').value = 'medium';
+  document.getElementById('taskModalTitle').textContent = 'Add New Task';
+  openModal('addTaskModal');
+}
+
+function editTask(id) {
+  const t = tasks.find(t => t._id === id);
+  if (!t) return;
+  document.getElementById('task-edit-id').value = id;
+  document.getElementById('task-date').value = new Date(t.date).toISOString().split('T')[0];
+  document.getElementById('task-desc').value = t.taskDescription;
+  document.getElementById('task-priority').value = t.priority;
+  document.getElementById('taskModalTitle').textContent = 'Edit Task';
+  openModal('addTaskModal');
+}
+
+async function saveTask() {
+  const editId = document.getElementById('task-edit-id').value;
+  const date = document.getElementById('task-date').value;
+  const taskDescription = document.getElementById('task-desc').value.trim();
+  const priority = document.getElementById('task-priority').value;
+  if (!date || !taskDescription) { showToast('Date and description required','error'); return; }
+  let data;
+  if (editId) data = await api('/tasks/' + editId, 'PUT', { date, taskDescription, priority });
+  else data = await api('/tasks', 'POST', { date, taskDescription, priority });
+  if (data.success) {
+    closeModal('addTaskModal');
+    showToast(editId ? 'Task updated!' : 'Task added!', 'success');
+    loadTasks();
+  } else showToast(data.message, 'error');
+}
+
+async function toggleTask(id, completed) {
+  const data = await api('/tasks/' + id, 'PUT', { completed });
+  if (data.success) { showToast(completed ? 'Task completed! 🎉' : 'Task unchecked', 'success'); loadTasks(); }
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  const data = await api('/tasks/' + id, 'DELETE');
+  if (data.success) { showToast('Task deleted','success'); loadTasks(); }
+}
+
+// Uploads
+async function loadUploads() {
+  const data = await api('/uploads');
+  if (!data.success) return;
+  const certs = data.uploads.filter(u => u.type === 'certificate');
+  const reps = data.uploads.filter(u => u.type === 'report');
+  renderUploadList('certList', certs);
+  renderUploadList('repList', reps);
+}
+
+function renderUploadList(containerId, files) {
+  const el = document.getElementById(containerId);
+  if (!files.length) { el.innerHTML = '<p style="color:var(--text-muted);font-size:13px;text-align:center">No files uploaded yet.</p>'; return; }
+  el.innerHTML = files.map(f => `
+    <div class="file-item">
+      <div class="file-icon">${f.mimeType === 'application/pdf' ? '📄' : '🖼️'}</div>
+      <div class="file-info">
+        <div class="file-name">${f.originalName}</div>
+        <div class="file-meta">v${f.version} · ${(f.fileSize/1024).toFixed(1)}KB · ${new Date(f.uploadedAt).toLocaleDateString()}</div>
+        ${f.feedback ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px">💬 ${f.feedback}</div>` : ''}
+      </div>
+      <span class="file-status status-${f.status}">${f.status}</span>
+      <div class="flex gap-8">
+        <a href="${f.fileUrl}" target="_blank" class="btn btn-outline btn-sm">👁️</a>
+        <button class="btn btn-danger btn-sm" onclick="deleteUpload('${f._id}')">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+async function uploadFile(type, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('type', type);
+  showToast('Uploading...', 'success');
+  try {
+    const res = await fetch(API + '/uploads', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData });
+    const data = await res.json();
+    if (data.success) { showToast('Upload successful! 🎉', 'success'); loadUploads(); }
+    else showToast(data.message, 'error');
+  } catch(e) { showToast('Upload failed','error'); }
+  input.value = '';
+}
+
+function dragOver(e, zoneId) { e.preventDefault(); document.getElementById(zoneId).classList.add('dragover'); }
+function dragLeave(zoneId) { document.getElementById(zoneId).classList.remove('dragover'); }
+async function dropFile(e, type) {
+  e.preventDefault();
+  dragLeave(type === 'certificate' ? 'certZone' : 'repZone');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('type', type);
+  showToast('Uploading...', 'success');
+  const res = await fetch(API + '/uploads', { method:'POST', headers:{'Authorization':`Bearer ${token}`}, body: formData });
+  const data = await res.json();
+  if (data.success) { showToast('Upload successful!', 'success'); loadUploads(); }
+  else showToast(data.message, 'error');
+}
+
+async function deleteUpload(id) {
+  if (!confirm('Delete this file?')) return;
+  const data = await api('/uploads/' + id, 'DELETE');
+  if (data.success) { showToast('File deleted','success'); loadUploads(); }
+}
+
+// Notifications
+async function loadNotifications() {
+  await api('/remarks/read-all', 'PUT');
+  const data = await api('/remarks');
+  const el = document.getElementById('notifList');
+  document.getElementById('notifBadge').style.display = 'none';
+  document.getElementById('notifDot').style.display = 'none';
+  if (!data.success || !data.remarks.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No notifications yet.</p></div>'; return; }
+  el.innerHTML = data.remarks.map(r => `
+    <div class="notification-item">
+      <div class="notif-header">
+        <div>
+          <span class="notif-type-badge type-${r.type}">${r.type}</span>
+          <span class="notif-from" style="margin-left:8px">From: ${r.givenByName}</span>
+        </div>
+        <span class="notif-date">${new Date(r.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+      </div>
+      <div class="notif-msg">${r.message}</div>
+    </div>`).join('');
+}
+
+async function markAllRead() {
+  await api('/remarks/read-all', 'PUT');
+  loadNotifications();
+  showToast('All marked as read', 'success');
+}
+
+// Analytics
+let charts = {};
+async function loadAnalytics() {
+  const [tasksData, uploadsData, weeklyData] = await Promise.all([
+    api('/tasks'), api('/uploads'), api('/tasks/analytics/weekly')
+  ]);
+  if (tasksData.success) {
+    document.getElementById('an-total').textContent = tasksData.stats.total;
+    document.getElementById('an-done').textContent = tasksData.stats.completed;
+    document.getElementById('an-pct').textContent = tasksData.stats.percentage + '%';
+  }
+  if (uploadsData.success) document.getElementById('an-uploads').textContent = uploadsData.uploads.length;
+  if (weeklyData.success) renderWeeklyChart('weeklyChart', weeklyData.data);
+  if (tasksData.success) renderDoughnut(tasksData.stats);
+  if (uploadsData.success) renderUploadChart(uploadsData.uploads);
+}
+
+function renderWeeklyChart(canvasId, data) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  if (charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(ctx, { type:'bar', data: {
+    labels: data.map(d => d.date),
+    datasets: [
+      { label:'Total', data: data.map(d=>d.total), backgroundColor:'rgba(108,99,255,0.3)', borderColor:'#6c63ff', borderWidth:2, borderRadius:6 },
+      { label:'Completed', data: data.map(d=>d.completed), backgroundColor:'rgba(67,211,158,0.3)', borderColor:'#43d39e', borderWidth:2, borderRadius:6 }
+    ]
+  }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} }});
+}
+
+function renderDoughnut(stats) {
+  const ctx = document.getElementById('doughnutChart');
+  if (!ctx) return;
+  if (charts['doughnut']) charts['doughnut'].destroy();
+  charts['doughnut'] = new Chart(ctx, { type:'doughnut', data:{
+    labels:['Completed','Pending'],
+    datasets:[{data:[stats.completed, stats.pending], backgroundColor:['#43d39e','#ff6584'], borderWidth:0}]
+  }, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},cutout:'65%'}});
+}
+
+function renderUploadChart(uploads) {
+  const ctx = document.getElementById('uploadChart');
+  if (!ctx) return;
+  if (charts['upload']) charts['upload'].destroy();
+  const counts = {approved:0,rejected:0,pending:0};
+  uploads.forEach(u => counts[u.status]++);
+  charts['upload'] = new Chart(ctx, { type:'bar', data:{
+    labels:['Approved','Rejected','Pending'],
+    datasets:[{data:[counts.approved,counts.rejected,counts.pending],backgroundColor:['#43d39e','#ff5e5e','#ffb830'],borderRadius:8,borderWidth:0}]
+  }, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+}
+
+// Profile
+async function loadProfile() {
+  const data = await api('/auth/me');
+  if (!data.success) return;
+  const u = data.user;
+  document.getElementById('p-name').value = u.name || '';
+  document.getElementById('p-email').value = u.email || '';
+  document.getElementById('p-roll').value = u.rollNo || '';
+  document.getElementById('p-phone').value = u.phone || '';
+  document.getElementById('p-company').value = u.internshipCompany || '';
+  document.getElementById('p-domain').value = u.internshipDomain || '';
+  document.getElementById('p-duration').value = u.internshipDuration || '';
+  if (u.startDate) document.getElementById('p-start').value = u.startDate.split('T')[0];
+  if (u.endDate) document.getElementById('p-end').value = u.endDate.split('T')[0];
+  const isDark = u.theme === 'dark';
+  const toggle = document.getElementById('themeToggle');
+  toggle.checked = isDark;
+  const slider = document.getElementById('themeSlider');
+  slider.style.background = isDark ? '#6c63ff' : 'var(--border)';
+}
+
+async function updateProfile() {
+  const data = await api('/auth/update-profile', 'PUT', {
+    name: document.getElementById('p-name').value,
+    phone: document.getElementById('p-phone').value,
+    internshipCompany: document.getElementById('p-company').value,
+    internshipDomain: document.getElementById('p-domain').value,
+    internshipDuration: document.getElementById('p-duration').value,
+    startDate: document.getElementById('p-start').value,
+    endDate: document.getElementById('p-end').value
+  });
+  if (data.success) {
+    showToast('Profile updated!', 'success');
+    const user = {...currentUser, name: data.user.name};
+    localStorage.setItem('user', JSON.stringify(user));
+    document.getElementById('sidebarName').textContent = data.user.name;
+    document.getElementById('sidebarAvatar').textContent = data.user.name.charAt(0).toUpperCase();
+  } else showToast(data.message, 'error');
+}
+
+async function changePassword() {
+  const currentPassword = document.getElementById('cur-pass').value;
+  const newPassword = document.getElementById('new-pass').value;
+  if (!currentPassword || !newPassword) { showToast('Both fields required','error'); return; }
+  const data = await api('/auth/change-password', 'PUT', { currentPassword, newPassword });
+  if (data.success) { showToast('Password changed!','success'); document.getElementById('cur-pass').value=''; document.getElementById('new-pass').value=''; }
+  else showToast(data.message, 'error');
+}
+
+// Theme
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+}
+
+function toggleThemeFromSettings() {
+  const isDark = document.getElementById('themeToggle').checked;
+  const theme = isDark ? 'dark' : 'light';
+  document.getElementById('themeSlider').style.background = isDark ? '#6c63ff' : 'var(--border)';
+  applyTheme(theme);
+}
+
+async function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  await api('/auth/update-profile', 'PUT', { theme });
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  user.theme = theme;
+  localStorage.setItem('user', user);
+}
+
+// Unread count
+async function checkUnread() {
+  const data = await api('/remarks/unread-count');
+  if (data.success && data.count > 0) {
+    document.getElementById('notifBadge').textContent = data.count;
+    document.getElementById('notifBadge').style.display = 'inline';
+    document.getElementById('notifDot').style.display = 'block';
+  }
+}
+
+// Modals
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Toast
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `${type==='success'?'✅':'❌'} ${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/';
+}
+
+// Init
+document.getElementById('sidebarName').textContent = currentUser.name || 'Student';
+document.getElementById('sidebarRoll').textContent = currentUser.rollNo || '';
+document.getElementById('sidebarAvatar').textContent = (currentUser.name || 'S').charAt(0).toUpperCase();
+document.getElementById('task-date').value = new Date().toISOString().split('T')[0];
+loadOverview();
+checkUnread();
+setInterval(checkUnread, 30000);
+</script>
+</body>
+</html>

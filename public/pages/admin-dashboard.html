@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard — InternTrack</title>
+<link rel="stylesheet" href="/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand-text">
+        <div class="brand">InternTrack</div>
+        <div class="brand-sub">Admin Portal</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Dashboard</div>
+      <div class="nav-item active" onclick="showSection('overview')"><span class="nav-icon">📊</span> Overview</div>
+      <div class="nav-item" onclick="showSection('students')"><span class="nav-icon">👥</span> All Students</div>
+      <div class="nav-item" onclick="showSection('uploads')"><span class="nav-icon">📁</span> Pending Reviews</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-mini">
+        <div class="user-mini-avatar">A</div>
+        <div class="user-mini-info">
+          <div class="name" id="adminName">Admin</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm w-100" onclick="logout()" style="margin-top:8px">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-title" id="topbarTitle">Overview</div>
+      <div class="topbar-actions">
+        <div class="icon-btn" onclick="toggleTheme()">🌙</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- OVERVIEW -->
+      <section class="section active" id="sec-overview">
+        <div class="stats-grid">
+          <div class="stat-card purple"><div class="stat-icon">👥</div><div class="stat-value" id="st-students">0</div><div class="stat-label">Total Students</div></div>
+          <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value" id="st-completed">0</div><div class="stat-label">Tasks Completed</div></div>
+          <div class="stat-card orange"><div class="stat-icon">⏳</div><div class="stat-value" id="st-pending">0</div><div class="stat-label">Pending Reviews</div></div>
+          <div class="stat-card pink"><div class="stat-icon">📊</div><div class="stat-value" id="st-rate">0%</div><div class="stat-label">Completion Rate</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Students</div><button class="btn btn-primary btn-sm" onclick="showSection('students')">View All</button></div>
+          <div id="overviewStudentList"></div>
+        </div>
+      </section>
+
+      <!-- STUDENTS -->
+      <section class="section" id="sec-students">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👥 All Students</div>
+            <div class="flex gap-8">
+              <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" class="form-control" placeholder="Search by name or roll..." oninput="searchStudents()" style="padding-left:36px;width:250px">
+              </div>
+            </div>
+          </div>
+          <div id="studentList" style="min-height:200px"></div>
+          <div id="pagination" style="padding:16px;display:flex;gap:8px;justify-content:center"></div>
+        </div>
+      </section>
+
+      <!-- PENDING UPLOADS -->
+      <section class="section" id="sec-uploads">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📁 Pending Reviews</div></div>
+          <div id="pendingUploadsList" class="card-body"></div>
+        </div>
+      </section>
+
+      <!-- STUDENT DETAIL VIEW -->
+      <section class="section" id="sec-student-detail">
+        <button class="btn btn-outline btn-sm mb-16" onclick="showSection('students')">← Back to Students</button>
+        <div id="studentDetailContent"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Remark Modal -->
+<div class="modal-overlay" id="remarkModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">💬 Send Feedback</div>
+      <button class="modal-close" onclick="closeModal('remarkModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Student</label>
+      <input type="text" id="remark-student-name" class="form-control" readonly style="opacity:0.6">
+      <input type="hidden" id="remark-student-id">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message</label>
+      <textarea id="remark-msg" class="form-control" rows="4" placeholder="Write your feedback or remarks..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select id="remark-type" class="form-control select-input" style="width:100%">
+        <option value="feedback">💬 Feedback</option>
+        <option value="general">📝 General</option>
+      </select>
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-primary" onclick="sendRemark()">Send</button>
+      <button class="btn btn-outline" onclick="closeModal('remarkModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal-overlay" id="approveModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="approveModalTitle">Review Upload</div>
+      <button class="modal-close" onclick="closeModal('approveModal')">✕</button>
+    </div>
+    <input type="hidden" id="approve-upload-id">
+    <div class="form-group">
+      <label class="form-label">Feedback / Remarks (optional)</label>
+      <textarea id="approve-feedback" class="form-control" rows="3" placeholder="Add any feedback for the student..."></textarea>
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-success" onclick="submitApproval('approved')">✅ Approve</button>
+      <button class="btn btn-danger" onclick="submitApproval('rejected')">❌ Reject</button>
+      <button class="btn btn-outline" onclick="closeModal('approveModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = '/api';
+let token = localStorage.getItem('token');
+let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+let currentPage = 1;
+
+if (!token || !currentUser.id) window.location.href = '/';
+if (currentUser.role !== 'admin') window.location.href = '/dashboard';
+
+const savedTheme = currentUser.theme || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+function headers() { return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }; }
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers: headers() };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  return res.json();
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  const titles = { overview:'Overview', students:'All Students', uploads:'Pending Reviews', 'student-detail':'Student Detail' };
+  document.getElementById('topbarTitle').textContent = titles[id] || id;
+  if(id==='overview') loadOverview();
+  if(id==='students') loadStudents();
+  if(id==='uploads') loadPendingUploads();
+}
+
+async function loadOverview() {
+  const data = await api('/admin/stats');
+  if (data.success) {
+    document.getElementById('st-students').textContent = data.stats.totalStudents;
+    document.getElementById('st-completed').textContent = data.stats.completedTasks;
+    document.getElementById('st-pending').textContent = data.stats.pendingUploads;
+    document.getElementById('st-rate').textContent = data.stats.completionRate + '%';
+  }
+  const studentsData = await api('/admin/students?limit=5');
+  if (studentsData.success) {
+    const el = document.getElementById('overviewStudentList');
+    el.innerHTML = studentsData.students.map(s => renderStudentRow(s)).join('');
+  }
+}
+
+async function loadStudents(page=1) {
+  currentPage = page;
+  const search = document.getElementById('searchInput')?.value || '';
+  const data = await api(`/admin/students?page=${page}&limit=10&search=${search}`);
+  if (!data.success) return;
+  const el = document.getElementById('studentList');
+  el.innerHTML = data.students.length ? data.students.map(s => renderStudentRow(s)).join('') : '<div class="empty-state"><div class="empty-icon">👥</div><p>No students found.</p></div>';
+  renderPagination(data.pagination);
+}
+
+function renderStudentRow(s) {
+  const initials = s.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const pct = s.taskStats.total ? Math.round((s.taskStats.completed/s.taskStats.total)*100) : 0;
+  return `<div class="student-row" onclick="viewStudent('${s._id}')">
+    <div class="student-avatar">${initials}</div>
+    <div class="student-info">
+      <div class="student-name">${s.name}</div>
+      <div class="student-meta">${s.rollNo} · ${s.email}</div>
+      ${s.internshipCompany ? `<div class="student-meta">🏢 ${s.internshipCompany} — ${s.internshipDomain||''}</div>` : ''}
+    </div>
+    <div class="student-stats">
+      <div class="student-stat"><div class="student-stat-val">${s.taskStats.completed}/${s.taskStats.total}</div><div class="student-stat-lbl">Tasks</div></div>
+      <div class="student-stat"><div class="student-stat-val">${pct}%</div><div class="student-stat-lbl">Done</div></div>
+      <div class="student-stat"><div class="student-stat-val" style="color:${s.pendingUploads>0?'var(--warning)':'var(--success)'}">${s.pendingUploads}</div><div class="student-stat-lbl">Pending</div></div>
+    </div>
+    <div style="flex-shrink:0">
+      <div class="progress-bar-wrap" style="width:80px"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+  </div>`;
+}
+
+function renderPagination(pag) {
+  const el = document.getElementById('pagination');
+  if (!el || pag.pages <= 1) { if(el) el.innerHTML=''; return; }
+  let html = '';
+  for (let i=1; i<=pag.pages; i++) html += `<button class="btn ${i===pag.page?'btn-primary':'btn-outline'} btn-sm" onclick="loadStudents(${i})">${i}</button>`;
+  el.innerHTML = html;
+}
+
+let searchTimeout;
+function searchStudents() { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => loadStudents(1), 400); }
+
+async function viewStudent(id) {
+  const data = await api('/admin/student/' + id);
+  if (!data.success) return;
+  const { student, tasks, uploads, remarks } = data;
+  const completedTasks = tasks.filter(t=>t.completed).length;
+  const pct = tasks.length ? Math.round((completedTasks/tasks.length)*100) : 0;
+  const el = document.getElementById('studentDetailContent');
+  el.innerHTML = `
+    <div class="grid-2 mb-24">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">👤 ${student.name}</div>
+          <button class="btn btn-primary btn-sm" onclick="openRemark('${student._id}','${student.name}')">💬 Send Feedback</button>
+        </div>
+        <div class="card-body">
+          <div class="flex-center gap-12 mb-16">
+            <div style="width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff">${student.name.charAt(0)}</div>
+            <div>
+              <div style="font-size:18px;font-weight:700">${student.name}</div>
+              <div style="color:var(--text-muted);font-size:13px">${student.rollNo} · ${student.email}</div>
+            </div>
+          </div>
+          ${student.internshipCompany ? `<div style="background:var(--surface2);border-radius:10px;padding:14px;font-size:13px">
+            <div><strong>Company:</strong> ${student.internshipCompany}</div>
+            <div><strong>Domain:</strong> ${student.internshipDomain||'N/A'}</div>
+            <div><strong>Duration:</strong> ${student.internshipDuration||'N/A'}</div>
+          </div>` : ''}
+          <div class="mt-16">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Task Completion</span><strong>${pct}%</strong></div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📁 Uploads (${uploads.length})</div></div>
+        <div class="card-body" style="max-height:280px;overflow-y:auto">
+          ${uploads.length ? uploads.map(u=>`<div class="file-item" style="margin-bottom:8px">
+            <div class="file-icon">${u.mimeType==='application/pdf'?'📄':'🖼️'}</div>
+            <div class="file-info">
+              <div class="file-name">${u.originalName}</div>
+              <div class="file-meta">${u.type} · ${new Date(u.uploadedAt).toLocaleDateString()}</div>
+              ${u.feedback ? `<div style="font-size:12px;color:var(--text-muted)">💬 ${u.feedback}</div>` : ''}
+            </div>
+            <span class="file-status status-${u.status}">${u.status}</span>
+            <div class="flex gap-8">
+              <a href="${u.fileUrl}" target="_blank" class="btn btn-outline btn-sm">👁️</a>
+              ${u.status==='pending'?`<button class="btn btn-primary btn-sm" onclick="openApprove('${u._id}','${u.originalName}')">Review</button>`:''}
+            </div>
+          </div>`).join('') : '<p style="color:var(--text-muted);font-size:13px">No uploads yet.</p>'}
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">✅ Tasks (${tasks.length})</div></div>
+        <div style="overflow-x:auto;max-height:320px;overflow-y:auto">
+          <table class="task-table">
+            <thead><tr><th>Done</th><th>Date</th><th>Task</th><th>Priority</th></tr></thead>
+            <tbody>${tasks.length ? tasks.map(t=>`<tr><td>${t.completed?'✅':'⬜'}</td><td style="font-size:12px;white-space:nowrap">${new Date(t.date).toLocaleDateString()}</td><td style="font-size:13px" class="${t.completed?'task-text done':''}">${t.taskDescription}</td><td><span class="priority-badge priority-${t.priority}">${t.priority}</span></td></tr>`).join('') : '<tr><td colspan="4" class="text-center" style="padding:20px;color:var(--text-muted)">No tasks yet</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">💬 Remarks History</div></div>
+        <div class="card-body" style="max-height:320px;overflow-y:auto">
+          ${remarks.length ? remarks.map(r=>`<div class="notification-item" style="margin-bottom:8px">
+            <div class="notif-header">
+              <span class="notif-type-badge type-${r.type}">${r.type}</span>
+              <span class="notif-date">${new Date(r.date).toLocaleDateString()}</span>
+            </div>
+            <div class="notif-msg" style="font-size:13px">${r.message}</div>
+          </div>`).join('') : '<p style="color:var(--text-muted);font-size:13px">No remarks yet.</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+  showSection('student-detail');
+}
+
+async function loadPendingUploads() {
+  // Fetch all students then get their pending uploads
+  const studentsData = await api('/admin/students?limit=100');
+  if (!studentsData.success) return;
+  const allUploads = [];
+  for (const s of studentsData.students) {
+    if (s.pendingUploads > 0) {
+      const detail = await api('/admin/student/' + s._id);
+      if (detail.success) {
+        detail.uploads.filter(u=>u.status==='pending').forEach(u => allUploads.push({...u, studentName: s.name, rollNo: s.rollNo}));
+      }
+    }
+  }
+  const el = document.getElementById('pendingUploadsList');
+  if (!allUploads.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>No pending reviews! Everything is reviewed.</p></div>'; return; }
+  el.innerHTML = allUploads.map(u=>`
+    <div class="file-item" style="margin-bottom:12px">
+      <div class="file-icon">${u.mimeType==='application/pdf'?'📄':'🖼️'}</div>
+      <div class="file-info">
+        <div class="file-name">${u.originalName}</div>
+        <div class="file-meta">${u.studentName} (${u.rollNo}) · ${u.type} · ${new Date(u.uploadedAt).toLocaleDateString()}</div>
+      </div>
+      <span class="file-status status-pending">Pending</span>
+      <div class="flex gap-8">
+        <a href="${u.fileUrl}" target="_blank" class="btn btn-outline btn-sm">👁️ View</a>
+        <button class="btn btn-primary btn-sm" onclick="openApprove('${u._id}','${u.originalName}')">Review</button>
+      </div>
+    </div>`).join('');
+}
+
+function openRemark(userId, name) {
+  document.getElementById('remark-student-id').value = userId;
+  document.getElementById('remark-student-name').value = name;
+  document.getElementById('remark-msg').value = '';
+  openModal('remarkModal');
+}
+
+async function sendRemark() {
+  const userId = document.getElementById('remark-student-id').value;
+  const message = document.getElementById('remark-msg').value.trim();
+  const type = document.getElementById('remark-type').value;
+  if (!message) { showToast('Message required','error'); return; }
+  const data = await api('/remarks', 'POST', {userId, message, type});
+  if (data.success) { closeModal('remarkModal'); showToast('Feedback sent! ✅','success'); }
+  else showToast(data.message, 'error');
+}
+
+function openApprove(uploadId, name) {
+  document.getElementById('approve-upload-id').value = uploadId;
+  document.getElementById('approve-feedback').value = '';
+  document.getElementById('approveModalTitle').textContent = `Review: ${name}`;
+  openModal('approveModal');
+}
+
+async function submitApproval(status) {
+  const uploadId = document.getElementById('approve-upload-id').value;
+  const feedback = document.getElementById('approve-feedback').value.trim();
+  const data = await api('/admin/approve/' + uploadId, 'PUT', {status, feedback});
+  if (data.success) {
+    closeModal('approveModal');
+    showToast(`Upload ${status}! Student notified. ✅`,'success');
+    loadPendingUploads();
+  } else showToast(data.message, 'error');
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  api('/auth/update-profile', 'PUT', { theme: next });
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `${type==='success'?'✅':'❌'} ${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/';
+}
+
+document.getElementById('adminName').textContent = currentUser.name || 'Admin';
+loadOverview();
+</script>
+</body>
+</html>

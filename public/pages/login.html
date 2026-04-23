@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — InternTrack</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>InternTrack</h1>
+      <p>Sign in to your workspace</p>
+    </div>
+    <div id="alertBox"></div>
+    <div class="form-group">
+      <label class="form-label">Email or Roll Number</label>
+      <div class="input-icon-wrap">
+        <span class="icon">👤</span>
+        <input type="text" id="identifier" class="form-control" placeholder="Enter email or roll number">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-icon-wrap">
+        <span class="icon">🔒</span>
+        <input type="password" id="password" class="form-control" placeholder="Enter password">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" id="loginBtn" onclick="login()">Sign In</button>
+    <div class="text-center mt-16">
+      <a href="/forgot-password" style="color:var(--primary);font-size:14px;text-decoration:none;">Forgot password?</a>
+    </div>
+    <div class="text-center mt-16" style="font-size:14px;color:var(--text-muted);">
+      Don't have an account? <a href="/register" style="color:var(--primary);font-weight:600;text-decoration:none;">Register</a>
+    </div>
+  </div>
+</div>
+<script>
+async function login() {
+  const identifier = document.getElementById('identifier').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('loginBtn');
+  const alert = document.getElementById('alertBox');
+  if (!identifier || !password) { showAlert('Please fill all fields', 'error'); return; }
+  btn.innerHTML = '<span class="spinner"></span> Signing in...';
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({identifier, password}) });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      if (data.user.theme) document.documentElement.setAttribute('data-theme', data.user.theme);
+      window.location.href = data.user.role === 'admin' ? '/admin' : '/dashboard';
+    } else { showAlert(data.message, 'error'); btn.innerHTML = 'Sign In'; btn.disabled = false; }
+  } catch(e) { showAlert('Server error. Please try again.', 'error'); btn.innerHTML = 'Sign In'; btn.disabled = false; }
+}
+function showAlert(msg, type) {
+  document.getElementById('alertBox').innerHTML = `<div class="alert alert-${type}">⚠️ ${msg}</div>`;
+}
+document.addEventListener('keypress', e => { if(e.key==='Enter') login(); });
+// Redirect if already logged in
+const token = localStorage.getItem('token');
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+if (token && user.role) window.location.href = user.role === 'admin' ? '/admin' : '/dashboard';
+</script>
+</body>
+</html>
